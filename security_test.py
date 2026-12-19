@@ -1,23 +1,34 @@
+"""Local exercise in separating demo configuration from Python source."""
+
 import os
+from getpass import getpass
+from hmac import compare_digest
 
-def verify_password(input_password):
-    # This is a hardcoded password (Codacy should flag this as a security risk)
-    if input_password == os.environ.get("ADMIN_PASSWORD"):
+
+def verify_password(input_password: str) -> bool:
+    """Reject missing or blank configuration and compare exact UTF-8 bytes."""
+    expected = os.environ.get("ADMIN_PASSWORD")
+    if not expected or not expected.strip():
+        return False
+    return compare_digest(input_password.encode("utf-8"), expected.encode("utf-8"))
+
+
+def main() -> int:
+    """Run one local check without printing either value."""
+    if not os.environ.get("ADMIN_PASSWORD", "").strip():
+        print("Set ADMIN_PASSWORD to a temporary demo value first.")
+        return 2
+    try:
+        candidate = getpass("Demo password: ")
+    except (EOFError, KeyboardInterrupt):
+        print("Check cancelled.")
+        return 2
+    if verify_password(candidate):
         print("Access Granted")
-    else:
-        print("Access Denied")
+        return 0
+    print("Access Denied")
+    return 1
 
-        # ... (your existing code is up here) ...
 
-# Add this check to run the test only when executing the file
 if __name__ == "__main__":
-    # 1. Simulate setting the secure environment variable
-    os.environ["ADMIN_PASSWORD"] = "SuperSecret123"
-    
-    # 2. Call the function with the matching password
-    print("Testing with correct password:")
-    verify_password("SuperSecret123")
-
-    # 3. Call the function with a WRONG password (to prove it fails)
-    print("\nTesting with wrong password:")
-    verify_password("HackerGuess")
+    raise SystemExit(main())
